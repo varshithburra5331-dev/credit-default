@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analyst Workbench — Credit Card Risk Workbench</title>
+  <link rel="stylesheet" href="/static/css/theme.css" />
+</head>
+<body>
+  <div id="shared-nav"></div>
+
+  <main class="container">
+    <!-- Hero Header & Search -->
+    <section class="hero-banner" aria-label="Analyst search">
+      <div class="hero-top">
+        <img src="/static/assets/images/brand-logo.svg" alt="Bank Logo" width="44" height="44" />
+        <div>
+          <h1 id="hero-title">Credit Analyst Workbench</h1>
+          <p>Search any cardholder by ID or name to run live ML risk scoring, reason codes, and eligibility analysis.</p>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <form id="search-form" class="search-bar" autocomplete="off">
+          <input
+            id="search-input"
+            class="search-input"
+            type="text"
+            placeholder="Search customer ID (e.g. 1001) or name..."
+            aria-label="Search customer ID or name"
+            aria-autocomplete="list"
+            aria-controls="search-suggestions"
+          />
+          <button id="search-btn" class="btn btn-primary" type="submit">Search</button>
+        </form>
+        <div id="search-suggestions" class="suggestions hidden" role="listbox"></div>
+      </div>
+
+      <div id="quick-picks" class="quick-picks" aria-label="Quick-pick sample customers">
+        <span style="font-size: 0.8125rem; opacity: 0.9;">Quick pick:</span>
+      </div>
+    </section>
+
+    <!-- Portfolio KPI Row -->
+    <section id="kpi-row" class="kpi-grid" aria-label="Portfolio KPIs">
+      <div class="card"><div class="kpi-label">Customers</div><div id="kpi-total" class="kpi-value">—</div></div>
+      <div class="card"><div class="kpi-label">Low Risk</div><div id="kpi-low" class="kpi-value" style="color: var(--sem-low);">—</div></div>
+      <div class="card"><div class="kpi-label">Medium Risk</div><div id="kpi-med" class="kpi-value" style="color: var(--sem-medium);">—</div></div>
+      <div class="card"><div class="kpi-label">High Risk</div><div id="kpi-high" class="kpi-value" style="color: var(--sem-high);">—</div></div>
+      <div class="card"><div class="kpi-label">Open Review Flags</div><div id="kpi-flags" class="kpi-value">—</div><div class="kpi-sub"><a href="/flags.html">Open queue →</a></div></div>
+      <div class="card"><div class="kpi-label">Rising-Risk Count</div><div id="kpi-rising" class="kpi-value" style="color: var(--sem-high);">—</div><div class="kpi-sub"><a href="/watchlist.html">View watchlist →</a></div></div>
+      <div class="card"><div class="kpi-label">Expected Cost</div><div id="kpi-cost" class="kpi-value mono">—</div><div class="kpi-sub"><a href="/cost.html">Open Cost Lab →</a></div></div>
+    </section>
+
+    <!-- Analysis Output Area -->
+    <section id="analysis-area" aria-live="polite" style="margin-bottom: 24px;"></section>
+
+    <!-- Placeholder Cards for Upcoming Analyst Modules -->
+    <section class="grid-2" aria-label="Upcoming workbench panels">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="margin:0;">Rising-Risk Watchlist</h3>
+          <a href="/watchlist.html" class="btn btn-secondary btn-sm">View all</a>
+        </div>
+        <div id="workbench-watchlist" class="muted">Loading watchlist...</div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="margin:0;">Open Review Flags</h3>
+          <a href="/flags.html" class="btn btn-secondary btn-sm">View all</a>
+        </div>
+        <div id="workbench-open-flags" class="muted">Loading open flags...</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/js/workbench.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Review Flags Queue — Credit Card Risk Workbench</title>
+  <link rel="stylesheet" href="/static/css/theme.css" />
+</head>
+<body>
+  <div id="shared-nav"></div>
+
+  <main class="container">
+    <section class="hero-banner banner-flags" aria-label="Review Flags Header">
+      <div class="hero-top">
+        <img src="/static/assets/images/brand-logo.svg" alt="Bank Logo" width="40" height="40" />
+        <div>
+          <h1>Review Flags Queue</h1>
+          <p>Operational "needs review" signals triggered by statement behaviour. Never accusations.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Flag severity counts">
+      <div class="card"><div class="kpi-label">Total Matching</div><div id="cnt-total" class="kpi-value">—</div></div>
+      <div class="card"><div class="kpi-label">High Severity</div><div id="cnt-high" class="kpi-value" style="color: var(--sem-high);">—</div></div>
+      <div class="card"><div class="kpi-label">Medium Severity</div><div id="cnt-medium" class="kpi-value" style="color: var(--sem-medium);">—</div></div>
+      <div class="card"><div class="kpi-label">Low Severity</div><div id="cnt-low" class="kpi-value" style="color: var(--sem-low);">—</div></div>
+    </section>
+
+    <section class="card" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+      <label class="kpi-label" style="display:flex; align-items:center; gap:8px;">
+        Status
+        <select id="filter-status" class="nav-select">
+          <option value="open" selected>Open</option>
+          <option value="reviewed">Reviewed</option>
+          <option value="dismissed">Dismissed</option>
+          <option value="">All</option>
+        </select>
+      </label>
+      <label class="kpi-label" style="display:flex; align-items:center; gap:8px;">
+        Severity
+        <select id="filter-severity" class="nav-select">
+          <option value="" selected>All</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </label>
+    </section>
+
+    <section id="flags-list" aria-live="polite"></section>
+  </main>
+
+  <script type="module" src="/static/js/flags.js"></script>
+</body>
+</html>

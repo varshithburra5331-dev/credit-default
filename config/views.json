@@ -1,0 +1,34 @@
+{
+  "default_view": "analyst",
+  "views": [
+    {
+      "id": "analyst",
+      "label": "Credit Analyst",
+      "home": "/index.html",
+      "links": [
+        { "label": "Workbench", "href": "/index.html" },
+        { "label": "Watchlist", "href": "/watchlist.html" },
+        { "label": "Review Flags", "href": "/flags.html" },
+        { "label": "Cost Lab", "href": "/cost.html" }
+      ]
+    },
+    {
+      "id": "customer",
+      "label": "Customer",
+      "home": "/journey.html",
+      "links": [
+        { "label": "Credit Health Journey", "href": "/journey.html" }
+      ]
+    },
+    {
+      "id": "admin",
+      "label": "Admin",
+      "home": "/settings.html",
+      "links": [
+        { "label": "Settings & Customers", "href": "/settings.html" },
+        { "label": "Style Guide", "href": "/styleguide.html" }
+      ]
+    }
+  ]
+}
+

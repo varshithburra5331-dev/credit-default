@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Style Guide — Credit Card Risk Workbench</title>
+  <link rel="stylesheet" href="/static/css/theme.css" />
+</head>
+<body>
+  <div id="shared-nav"></div>
+
+  <main class="container">
+    <section class="hero-banner">
+      <div class="hero-top">
+        <img src="/static/assets/images/brand-logo.svg" alt="Bank Logo" width="42" height="42" />
+        <div>
+          <h1>Design System &amp; Style Guide</h1>
+          <p>Offline system-font tokens, light/dark themes, SVG charts, badges, and responsive states.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2" style="margin-bottom: 16px;">
+      <div class="card">
+        <h3 style="margin-top:0;">Buttons &amp; Badges</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <button type="button" class="btn btn-primary" id="demo-toast-btn">Primary (Trigger Toast)</button>
+          <button type="button" class="btn btn-secondary">Secondary</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <span class="badge badge-LOW">LOW / ELIGIBLE</span>
+          <span class="badge badge-MEDIUM">MEDIUM / REVIEW</span>
+          <span class="badge badge-HIGH">HIGH / NOT ELIGIBLE</span>
+          <span class="badge severity-high">HIGH SEVERITY</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Risk Gauge &amp; Card Visual</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center;">
+          <div id="sg-gauge"></div>
+          <div id="sg-card"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2" style="margin-bottom: 16px;">
+      <div class="card">
+        <h3 style="margin-top:0;">Deterministic SVG Avatars</h3>
+        <div id="sg-avatars" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">6-Month Bill vs Payment</h3>
+        <div id="sg-barchart"></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card"><div id="sg-empty"></div></div>
+      <div class="card"><div id="sg-error"></div></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createAvatarSvg, renderBillPayChart, renderCardVisual, renderEmptyState, renderErrorBanner, renderRiskGauge, showToast } from "/static/js/components.js";
+    import { initNav } from "/static/js/nav.js";
+
+    await initNav();
+    renderRiskGauge(document.getElementById("sg-gauge"), 24.5, "MEDIUM");
+    renderCardVisual(document.getElementById("sg-card"), { full_name: "Ananya Sharma", card_last4: "4321", credit_limit: 120000, status: "active" });
+    const avWrap = document.getElementById("sg-avatars");
+    for (let i = 1; i <= 12; i += 1) {
+      avWrap.appendChild(createAvatarSvg(`avatar-${String(i).padStart(2, "0")}`, `Sample ${i}`, 42));
+    }
+    renderBillPayChart(document.getElementById("sg-barchart"), [
+      { statement_month: "2026-06-01", bill_amount: 18000, amount_paid: 18000 },
+      { statement_month: "2026-05-01", bill_amount: 24000, amount_paid: 12000 },
+      { statement_month: "2026-04-01", bill_amount: 15000, amount_paid: 15000 },
+      { statement_month: "2026-03-01", bill_amount: 21000, amount_paid: 5000 },
+      { statement_month: "2026-02-01", bill_amount: 14000, amount_paid: 14000 },
+      { statement_month: "2026-01-01", bill_amount: 16000, amount_paid: 16000 },
+    ]);
+    renderEmptyState(document.getElementById("sg-empty"), "Empty State Example", "Friendly SVG illustration for empty lists.");
+    renderErrorBanner(document.getElementById("sg-error"), "Sample error banner with Retry action.", () => showToast("Retry clicked!"));
+    document.getElementById("demo-toast-btn").addEventListener("click", () => showToast("Style guide toast works!"));
+  </script>
+</body>
+</html>

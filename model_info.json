@@ -1,0 +1,66 @@
+{
+  "model_type": "Soft-voting ensemble: tuned HistGradientBoosting + RandomForest",
+  "threshold": 0.29,
+  "low_cutoff": 0.174,
+  "eligibility_policy": {
+    "max_months_late": 0,
+    "max_utilization": 0.8,
+    "severe_pay_status": 2,
+    "increase_percent": 20
+  },
+  "threshold_f1": 0.29,
+  "cost_threshold": 0.15,
+  "cost_matrix": {
+    "fn": 5.0,
+    "fp": 1.0,
+    "tp": 0.0,
+    "tn": 0.0
+  },
+  "sklearn_version": "1.9.1",
+  "gb_best_params": {
+    "min_samples_leaf": 100,
+    "max_leaf_nodes": 15,
+    "max_iter": 100,
+    "max_depth": null,
+    "learning_rate": 0.1,
+    "l2_regularization": 5.0
+  },
+  "test_metrics": {
+    "accuracy": 0.7839,
+    "precision": 0.5108,
+    "recall": 0.5535,
+    "f1": 0.5313,
+    "roc_auc": 0.7781
+  },
+  "feature_medians": {
+    "LIMIT_BAL": 140000.0,
+    "SEX": 2.0,
+    "EDUCATION": 2.0,
+    "MARRIAGE": 2.0,
+    "AGE": 34.0,
+    "PAY_1": 0.0,
+    "PAY_2": 0.0,
+    "PAY_3": 0.0,
+    "PAY_4": 0.0,
+    "PAY_5": 0.0,
+    "PAY_6": 0.0,
+    "BILL_AMT1": 22587.0,
+    "BILL_AMT2": 21545.0,
+    "BILL_AMT3": 20266.5,
+    "BILL_AMT4": 19194.0,
+    "BILL_AMT5": 18219.5,
+    "BILL_AMT6": 17135.0,
+    "PAY_AMT1": 2100.0,
+    "PAY_AMT2": 2010.0,
+    "PAY_AMT3": 1815.5,
+    "PAY_AMT4": 1500.0,
+    "PAY_AMT5": 1500.0,
+    "PAY_AMT6": 1500.0,
+    "UTILIZATION": 0.3198873303167421,
+    "PAY_RATIO": 0.08792647286301229,
+    "AVG_DELAY": 0.0,
+    "DELAY_TREND": 0.0,
+    "MONTHS_LATE": 0.0,
+    "AVG_BILL": 21352.75
+  }
+}

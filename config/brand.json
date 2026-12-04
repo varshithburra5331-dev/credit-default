@@ -1,0 +1,8 @@
+{
+  "project_name": "CRD",
+  "bank_name": "Kestrel Trust Bank",
+  "tagline": "Clear Credit. Calm Decisions.",
+  "logo_path": "/static/assets/images/brand-logo.svg",
+  "demo_notice": "Local demonstration only — no login or authentication."
+}
+

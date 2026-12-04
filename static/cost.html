@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cost Lab — Credit Card Risk Workbench</title>
+  <link rel="stylesheet" href="/static/css/theme.css" />
+</head>
+<body>
+  <div id="shared-nav"></div>
+
+  <main class="container">
+    <section class="hero-banner banner-cost" aria-label="Cost Lab Header">
+      <div class="hero-top">
+        <img src="/static/assets/images/brand-logo.svg" alt="Bank Logo" width="40" height="40" />
+        <div>
+          <h1>Cost Lab</h1>
+          <p>Explore how false-negative vs. false-positive cost ratios shift the optimal decision threshold (chosen on validation only).</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 16px;">
+      <div style="display:flex; flex-wrap:wrap; gap:20px; align-items:center; justify-content:space-between;">
+        <label class="kpi-label" style="flex:1; min-width:200px;">
+          Missed Defaulter Cost (FN): <span id="fn-val" class="mono">5</span>
+          <input id="fn-range" type="range" min="1" max="25" step="0.5" value="5" style="width:100%; margin-top:6px;" />
+        </label>
+        <label class="kpi-label" style="flex:1; min-width:200px;">
+          False Alarm Cost (FP): <span id="fp-val" class="mono">1</span>
+          <input id="fp-range" type="range" min="0.5" max="10" step="0.5" value="1" style="width:100%; margin-top:6px;" />
+        </label>
+        <div class="metric-box" style="min-width:170px;">
+          <div class="kpi-label">Cost Ratio (FN : FP)</div>
+          <div id="ratio-display" class="kpi-value mono">5 : 1</div>
+        </div>
+      </div>
+      <div id="cost-summary" class="badge badge-LOW" style="margin-top:14px; display:inline-flex; padding:8px 14px; font-size:0.875rem;">Loading Cost Lab...</div>
+      <div class="muted" style="font-size:0.75rem; margin-top:8px;">Cost ratio and threshold comparisons are demo assumptions for an educational project.</div>
+    </section>
+
+    <section class="grid-2" style="margin-bottom: 16px;">
+      <div class="card">
+        <h3 style="margin-top:0;">Threshold vs. Cost per Client</h3>
+        <div id="cost-curve-chart"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Precision–Recall Curve (Test Split)</h3>
+        <div id="pr-curve-chart"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-top:0;">Strategy Comparison (Test Split)</h3>
+      <div id="strategy-table-wrap"></div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/js/cost.js"></script>
+</body>
+</html>

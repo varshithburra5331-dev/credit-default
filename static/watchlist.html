@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rising-Risk Watchlist — Credit Card Risk Workbench</title>
+  <link rel="stylesheet" href="/static/css/theme.css" />
+</head>
+<body>
+  <div id="shared-nav"></div>
+
+  <main class="container">
+    <section class="hero-banner banner-watchlist" aria-label="Watchlist Header">
+      <div class="hero-top">
+        <img src="/static/assets/images/brand-logo.svg" alt="Bank Logo" width="40" height="40" />
+        <div>
+          <h1>Rising-Risk Watchlist</h1>
+          <p>Momentum ranking (0–100) from payment status, credit usage growth, payment decline, and risk change.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Watchlist tier counts">
+      <div class="card"><div class="kpi-label">Rising</div><div id="wl-rising" class="kpi-value" style="color: var(--sem-high);">—</div></div>
+      <div class="card"><div class="kpi-label">Stable</div><div id="wl-stable" class="kpi-value" style="color: var(--sem-medium);">—</div></div>
+      <div class="card"><div class="kpi-label">Improving</div><div id="wl-improving" class="kpi-value" style="color: var(--sem-low);">—</div></div>
+    </section>
+
+    <section class="card" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+      <span class="kpi-label">Filter Tier:</span>
+      <select id="tier-filter" class="nav-select" aria-label="Filter tier">
+        <option value="" selected>All Tiers</option>
+        <option value="Rising">Rising</option>
+        <option value="Stable">Stable</option>
+        <option value="Improving">Improving</option>
+      </select>
+    </section>
+
+    <section id="watchlist-wrap" class="card" aria-live="polite"></section>
+  </main>
+
+  <script type="module" src="/static/js/watchlist.js"></script>
+</body>
+</html>

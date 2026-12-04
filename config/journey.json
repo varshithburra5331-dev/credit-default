@@ -1,0 +1,23 @@
+{
+  "usage_goal_percent": 30,
+  "streak_goal_months": 6,
+  "levels": [
+    { "name": "Rebuilding", "progress": 25, "next": "Steady", "summary": "Focus on on-time payments and lowering your balance." },
+    { "name": "Steady", "progress": 50, "next": "Strong", "summary": "You are building momentum—keep payments consistent." },
+    { "name": "Strong", "progress": 75, "next": "Prime", "summary": "Great habits! Keep usage low to reach Prime." },
+    { "name": "Prime", "progress": 100, "next": null, "summary": "Top credit health tier—keep up your great routine." }
+  ],
+  "badges": [
+    { "id": "first_on_time", "name": "First On-Time Month", "condition": "Latest payment was on time or minimum paid.", "icon": "check" },
+    { "id": "streak_3", "name": "3-Month Streak", "condition": "3 or more consecutive on-time months.", "icon": "flame" },
+    { "id": "low_usage", "name": "Low Usage Hero", "condition": "Latest credit usage is at or below 30%.", "icon": "shield" },
+    { "id": "paid_in_full", "name": "Paid in Full", "condition": "Latest bill was paid in full.", "icon": "star" },
+    { "id": "back_on_track", "name": "Back on Track", "condition": "Payment status improved compared with the prior month.", "icon": "trend" },
+    { "id": "eligible", "name": "Eligible", "condition": "Reached Eligible status for a credit review.", "icon": "crown" }
+  ],
+  "goals": [
+    { "id": "streak", "title": "On-Time Payment Streak", "target": 6, "unit": "months" },
+    { "id": "usage", "title": "Keep Credit Usage Below 30%", "target": 30, "unit": "%" },
+    { "id": "repay", "title": "Pay Latest Bill in Full", "target": 100, "unit": "%" }
+  ]
+}

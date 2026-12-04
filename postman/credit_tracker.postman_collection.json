@@ -1,0 +1,133 @@
+{
+  "info": {
+    "name": "Credit Card Risk Workbench API (Full)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Health Check",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Model & DB ok', () => { const d = pm.response.json(); pm.expect(d.model.loaded).to.eql(true); pm.expect(d.database.connected).to.eql(true); });"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/health"}
+    },
+    {
+      "name": "02. Model Info",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has threshold', () => pm.expect(pm.response.json()).to.have.property('threshold'));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/model-info"}
+    },
+    {
+      "name": "03. Reason Codes",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('12 codes', () => pm.expect(pm.response.json().length).to.eql(12));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/reason-codes"}
+    },
+    {
+      "name": "04. Portfolio Summary",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has KPIs', () => { const d = pm.response.json(); pm.expect(d).to.have.property('total_customers'); pm.expect(d).to.have.property('open_flags'); pm.expect(d).to.have.property('rising_risk_count'); });"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/portfolio/summary"}
+    },
+    {
+      "name": "05. Search Customers",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('<=10 results', () => pm.expect(pm.response.json().length).to.be.at.most(10));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/customers?q=1001"}
+    },
+    {
+      "name": "06. Get Customer Detail",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has statements', () => pm.expect(pm.response.json()).to.have.property('statements'));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/customers/1001"}
+    },
+    {
+      "name": "07. Create Customer",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const d = pm.response.json(); pm.environment.set('created_customer_id', d.id);"]}}],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"full_name\": \"Postman Demo Customer\",\n  \"city\": \"Bengaluru\",\n  \"sex\": 2,\n  \"education\": 2,\n  \"marriage\": 2,\n  \"age\": 30,\n  \"credit_limit\": 100000,\n  \"card_last4\": \"7788\",\n  \"avatar_key\": \"avatar-02\"\n}"},
+        "url": "{{base_url}}/api/customers"
+      }
+    },
+    {
+      "name": "08. Record Statement",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "pm.test('Has pay_status_label', () => pm.expect(pm.response.json()).to.have.property('pay_status_label'));"]}}],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"statement_month\": \"2026-11-01\",\n  \"bill_amount\": 15000,\n  \"amount_paid\": 15000\n}"},
+        "url": "{{base_url}}/api/customers/{{created_customer_id}}/statements"
+      }
+    },
+    {
+      "name": "09. Assess Customer",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has decision & reason_codes', () => { const d = pm.response.json(); pm.expect(d).to.have.property('decision'); pm.expect(d).to.have.property('reason_codes'); });"]}}],
+      "request": {"method": "POST", "url": "{{base_url}}/api/customers/1001/assess"}
+    },
+    {
+      "name": "10. List Customer Assessments",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Array', () => pm.expect(pm.response.json()).to.be.an('array'));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/customers/1001/assessments"}
+    },
+    {
+      "name": "11. Customer Flags",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/customers/1001/flags"}
+    },
+    {
+      "name": "12. Review Flags Queue",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const d = pm.response.json(); if (d.items.length) pm.environment.set('sample_flag_id', d.items[0].id);"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/flags?status=open"}
+    },
+    {
+      "name": "13. Review Flag",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Marked reviewed', () => pm.expect(pm.response.json().status).to.eql('reviewed'));"]}}],
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "X-Reviewer-Name", "value": "Postman Runner"}],
+        "body": {"mode": "raw", "raw": "{\n  \"status\": \"reviewed\",\n  \"note\": \"Reviewed during Postman run.\"\n}"},
+        "url": "{{base_url}}/api/flags/{{sample_flag_id}}"
+      }
+    },
+    {
+      "name": "14. Watchlist",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has items', () => pm.expect(pm.response.json().items.length).to.be.above(0));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/watchlist?limit=10"}
+    },
+    {
+      "name": "15. Path-to-Eligibility Advisor",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has disclaimer', () => pm.expect(pm.response.json().disclaimer).to.include('not a guarantee'));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/customers/1021/advisor"}
+    },
+    {
+      "name": "16. Customer Cost View",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Has recommendation', () => pm.expect(pm.response.json()).to.have.property('recommendation'));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/customers/1021/cost-view"}
+    },
+    {
+      "name": "17. Cost Lab Curve",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('5:1 best=0.15', () => pm.expect(pm.response.json().best_threshold).to.eql(0.15));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/cost/curve?fn=5&fp=1"}
+    },
+    {
+      "name": "18. Customer Credit Health Journey",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('No raw risk %', () => { const s = JSON.stringify(pm.response.json()); pm.expect(s).to.not.include('risk_probability'); });"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/customers/1001/journey"}
+    },
+    {
+      "name": "19. Get All Settings",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('7 settings', () => pm.expect(pm.response.json().items.length).to.eql(7));"]}}],
+      "request": {"method": "GET", "url": "{{base_url}}/api/settings"}
+    },
+    {
+      "name": "20. Update Setting",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"]}}],
+      "request": {
+        "method": "PUT",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"value\": 5\n}"},
+        "url": "{{base_url}}/api/settings/minimum_due_percent"
+      }
+    },
+    {
+      "name": "21. Reset Setting",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"]}}],
+      "request": {"method": "POST", "url": "{{base_url}}/api/settings/minimum_due_percent/reset"}
+    }
+  ]
+}
