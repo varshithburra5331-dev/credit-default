@@ -202,7 +202,6 @@ INSERT INTO settings (setting_key, setting_value, updated_by) VALUES
    "F07": {"status_jump_levels": 3}}', 'schema')
 ON DUPLICATE KEY UPDATE setting_key = setting_key;
 
--
 
 
 -- =====================================================================
