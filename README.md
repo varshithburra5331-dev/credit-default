@@ -77,3 +77,22 @@ The **"View as"** dropdown in the top navigation bar switches between three stak
 1. Import `postman/credit_tracker.postman_collection.json` and `postman/credit_tracker.postman_environment.json`.
 2. Select the **Credit Tracker Local** environment (`base_url = http://127.0.0.1:8000`).
 3. Click **Run** in **Collection Runner** to execute all 21 API requests and automated assertions.
+
+## 7. API Endpoints
+- **Customers & Statements (`app/routers/customers.py`):**
+  - `GET /api/customers` — Search/list customers
+  - `POST /api/customers` — Create a customer with consecutive `MAX(id)+1` ID allocation
+  - `GET /api/customers/{id}` — Full customer profile + statements + flags
+  - `PUT /api/customers/{id}` — Update customer profile (`id > 1060` only; seeded `1001–1060` return `403`)
+  - `DELETE /api/customers/{id}` — Delete customer and cascade statements, assessments, and flags (`204`; seeded `1001–1060` return `403`)
+  - `POST /api/customers/{id}/statements` — Record a monthly statement & payment and refresh risk/flags
+  - `PUT /api/customers/{id}/statements/{statement_id}` — Update statement amounts/month (`id > 1060` only), recompute `pay_status`, and refresh risk/flags
+  - `DELETE /api/customers/{id}/statements/{statement_id}` — Delete statement (`id > 1060` only), recompute later `pay_status`, and refresh risk/flags (gracefully handles `< 6` remaining statements)
+  - `GET /api/customers/{id}/assessments` — Assessment history
+  - `POST /api/customers/{id}/assess` — Run a fresh ML risk assessment
+  - `GET /api/customers/{id}/advisor` — Path-to-Eligibility Advisor
+  - `GET /api/customers/{id}/journey` — Customer Credit Health Journey
+- **Analytics, Flags & System:**
+  - `GET /api/portfolio/summary`, `GET /api/watchlist`, `GET /api/cost/curve`, `POST /api/cost/simulate`
+  - `GET /api/flags`, `PATCH /api/flags/{flag_id}`
+  - `GET /api/health`, `GET /api/model/info`, `GET /api/reason-codes`, `GET /api/settings`, `PUT /api/settings/{key}`

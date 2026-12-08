@@ -7,8 +7,8 @@ from decimal import Decimal
 from typing import List, Optional
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ from app.schemas import (
     CustomerCreate,
     CustomerDetail,
     CustomerSummary,
+    CustomerUpdate,
     StatementCreate,
     StatementOut,
 )
@@ -27,6 +28,9 @@ from app.services import derive, eligibility, flags, reasons, scoring
 from app.services.currency import format_inr
 
 router = APIRouter(prefix="/api/customers", tags=["customers"])
+
+# Seeded customers (1001..1060) are protected from edits and deletion.
+SEED_MAX_ID = 1060
 
 
 def _get_customer_or_404(db: Session, customer_id: int) -> Customer:
@@ -38,6 +42,93 @@ def _get_customer_or_404(db: Session, customer_id: int) -> Customer:
             detail=f"Customer {customer_id} not found.",
         )
     return customer
+
+
+def _ensure_editable_customer(db: Session, customer_id: int) -> Customer:
+    """Return customer if id > SEED_MAX_ID, else raise 404 or 403."""
+    customer = _get_customer_or_404(db, customer_id)
+    if customer.id <= SEED_MAX_ID:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Seeded customers (ID 1001–{SEED_MAX_ID}) are protected and cannot be edited or deleted.",
+        )
+    return customer
+
+
+def _recompute_pay_statuses(db: Session, customer_id: int, from_month: Optional[date] = None) -> None:
+    """Recompute pay_status chronologically from `from_month` onward."""
+    min_due_row = db.get(Setting, "minimum_due_percent")
+    min_due_percent = float(min_due_row.setting_value) if min_due_row else 5.0
+
+    stmts_asc = db.scalars(
+        select(Statement)
+        .where(Statement.customer_id == customer_id)
+        .order_by(Statement.statement_month.asc())
+    ).all()
+
+    prev_status: Optional[int] = None
+    for st in stmts_asc:
+        if from_month is None or st.statement_month >= from_month:
+            st.pay_status = derive.derive_pay_status(
+                bill_amount=float(st.bill_amount),
+                amount_paid=float(st.amount_paid),
+                minimum_due_percent=min_due_percent,
+                prev_status=prev_status,
+            )
+        prev_status = int(st.pay_status)
+
+
+def _refresh_flags_and_assessment(db: Session, customer: Customer) -> Optional[str]:
+    """Re-run flag rules and, if >=6 statements exist, save a new assessment."""
+    flags.evaluate_flags_for_customer(db, customer)
+    stmts_desc = db.scalars(
+        select(Statement)
+        .where(Statement.customer_id == customer.id)
+        .order_by(Statement.statement_month.desc())
+    ).all()
+    if len(stmts_desc) < 6:
+        return "Not enough history: at least 6 monthly statements are required."
+
+    client_inputs = derive.build_model_inputs(customer, stmts_desc)
+    prob = scoring.risk_of(client_inputs)
+    feats_row = scoring.add_features(pd.DataFrame([client_inputs])).iloc[0].to_dict()
+    engineered_metrics = {
+        "utilization": round(float(feats_row["UTILIZATION"]), 4),
+        "pay_ratio": round(float(feats_row["PAY_RATIO"]), 4),
+        "avg_delay": round(float(feats_row["AVG_DELAY"]), 2),
+        "delay_trend": int(feats_row["DELAY_TREND"]),
+        "months_late": int(feats_row["MONTHS_LATE"]),
+        "avg_bill": round(float(feats_row["AVG_BILL"]), 2),
+    }
+    risk_bands, policy = eligibility.get_policy_and_bands(db)
+    decision_out = eligibility.evaluate_eligibility(
+        prob=prob,
+        client_inputs=client_inputs,
+        engineered=feats_row,
+        customer_status=customer.status,
+        risk_bands=risk_bands,
+        policy=policy,
+    )
+    reason_items = reasons.build_reason_codes(db, client_inputs, prob, feats_row)
+    policy_used = {"risk_bands": risk_bands, "eligibility_policy": policy}
+    scored_at = datetime.now(timezone.utc)
+    db.add(
+        Assessment(
+            customer_id=customer.id,
+            run_at=scored_at.replace(tzinfo=None),
+            risk_probability=Decimal(f"{prob:.5f}"),
+            risk_band=decision_out["risk_band"],
+            decision=decision_out["decision"],
+            suggested_limit=Decimal(f"{decision_out['suggested_limit']:.2f}"),
+            snapshot={
+                "inputs": client_inputs,
+                "engineered_metrics": engineered_metrics,
+                "reason_codes": reason_items,
+                "policy": policy_used,
+            },
+        )
+    )
+    return None
 
 
 @router.get("", response_model=List[CustomerSummary])
@@ -71,23 +162,70 @@ def search_customers(
 
 @router.post("", response_model=CustomerSummary, status_code=status.HTTP_201_CREATED)
 def create_customer(payload: CustomerCreate, db: Session = Depends(get_db)) -> CustomerSummary:
-    """Create a new fictional customer."""
-    customer = Customer(
-        full_name=payload.full_name.strip(),
-        email=payload.email,
-        phone=payload.phone,
-        city=payload.city,
-        sex=payload.sex,
-        education=payload.education,
-        marriage=payload.marriage,
-        age=payload.age,
-        credit_limit=Decimal(f"{payload.credit_limit:.2f}"),
-        card_last4=payload.card_last4,
-        avatar_key=payload.avatar_key,
-        opened_on=payload.opened_on,
-        status=payload.status,
+    """Create a new fictional customer with consecutive MAX(id)+1 inside one transaction."""
+    try:
+        max_id = db.execute(
+            text("SELECT COALESCE(MAX(id), 1000) FROM customers FOR UPDATE")
+        ).scalar_one()
+        next_id = max(1001, int(max_id) + 1)
+
+        customer = Customer(
+            id=next_id,
+            full_name=payload.full_name.strip(),
+            email=payload.email,
+            phone=payload.phone,
+            city=payload.city,
+            sex=payload.sex,
+            education=payload.education,
+            marriage=payload.marriage,
+            age=payload.age,
+            credit_limit=Decimal(f"{payload.credit_limit:.2f}"),
+            card_last4=payload.card_last4,
+            avatar_key=payload.avatar_key,
+            opened_on=payload.opened_on,
+            status=payload.status,
+        )
+        db.add(customer)
+        db.commit()
+        db.refresh(customer)
+    except Exception:
+        db.rollback()
+        raise
+
+    return CustomerSummary(
+        id=customer.id,
+        full_name=customer.full_name,
+        city=customer.city,
+        credit_limit=float(customer.credit_limit),
+        card_last4=customer.card_last4,
+        avatar_key=customer.avatar_key,
+        status=customer.status,
     )
-    db.add(customer)
+
+
+@router.put("/{customer_id}", response_model=CustomerSummary)
+def update_customer(
+    customer_id: int,
+    payload: CustomerUpdate,
+    db: Session = Depends(get_db),
+) -> CustomerSummary:
+    """Update a newly added customer (id > SEED_MAX_ID); re-assess if credit_limit changed."""
+    customer = _ensure_editable_customer(db, customer_id)
+    old_limit = float(customer.credit_limit)
+
+    customer.full_name = payload.full_name.strip()
+    customer.email = payload.email
+    customer.phone = payload.phone
+    customer.city = payload.city
+    customer.sex = payload.sex
+    customer.education = payload.education
+    customer.marriage = payload.marriage
+    customer.age = payload.age
+    customer.credit_limit = Decimal(f"{payload.credit_limit:.2f}")
+
+    if abs(old_limit - float(payload.credit_limit)) > 1e-6:
+        _refresh_flags_and_assessment(db, customer)
+
     db.commit()
     db.refresh(customer)
     return CustomerSummary(
@@ -99,6 +237,15 @@ def create_customer(payload: CustomerCreate, db: Session = Depends(get_db)) -> C
         avatar_key=customer.avatar_key,
         status=customer.status,
     )
+
+
+@router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_customer(customer_id: int, db: Session = Depends(get_db)) -> Response:
+    """Delete a newly added customer (id > SEED_MAX_ID) and cascade-remove child rows."""
+    customer = _ensure_editable_customer(db, customer_id)
+    db.delete(customer)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/{customer_id}", response_model=CustomerDetail)
@@ -220,6 +367,101 @@ def add_statement(
         pay_status=int(stmt_row.pay_status),
         pay_status_label=derive.format_pay_status(int(stmt_row.pay_status)),
     )
+
+
+@router.put("/{customer_id}/statements/{statement_id}", response_model=StatementOut)
+def update_statement(
+    customer_id: int,
+    statement_id: int,
+    payload: StatementCreate,
+    db: Session = Depends(get_db),
+) -> StatementOut:
+    """Update a statement for a newly added customer and recompute following pay_statuses."""
+    customer = _ensure_editable_customer(db, customer_id)
+    stmt_row = db.get(Statement, statement_id)
+    if stmt_row is None or stmt_row.customer_id != customer_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Statement {statement_id} not found for customer {customer_id}.",
+        )
+
+    normalized_month = payload.statement_month.replace(day=1)
+    if normalized_month > date.today().replace(day=1):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Statement month cannot be in the future.",
+        )
+
+    max_allowed = 20.0 * float(customer.credit_limit)
+    if abs(payload.bill_amount) > max_allowed or abs(payload.amount_paid) > max_allowed:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                f"bill_amount and amount_paid cannot exceed 20x the customer's "
+                f"credit limit ({format_inr(max_allowed, decimals=0)})."
+            ),
+        )
+
+    earliest_affected = min(stmt_row.statement_month, normalized_month)
+    stmt_row.statement_month = normalized_month
+    stmt_row.bill_amount = Decimal(f"{payload.bill_amount:.2f}")
+    stmt_row.amount_paid = Decimal(f"{payload.amount_paid:.2f}")
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"A statement for {normalized_month} already exists for customer {customer_id}.",
+        )
+
+    _recompute_pay_statuses(db, customer_id, from_month=earliest_affected)
+    _refresh_flags_and_assessment(db, customer)
+    db.commit()
+    db.refresh(stmt_row)
+
+    return StatementOut(
+        id=stmt_row.id,
+        customer_id=stmt_row.customer_id,
+        statement_month=stmt_row.statement_month,
+        bill_amount=float(stmt_row.bill_amount),
+        amount_paid=float(stmt_row.amount_paid),
+        pay_status=int(stmt_row.pay_status),
+        pay_status_label=derive.format_pay_status(int(stmt_row.pay_status)),
+    )
+
+
+@router.delete("/{customer_id}/statements/{statement_id}")
+def delete_statement(
+    customer_id: int,
+    statement_id: int,
+    db: Session = Depends(get_db),
+):
+    """Delete a statement for a newly added customer, recompute later statuses, and re-assess."""
+    customer = _ensure_editable_customer(db, customer_id)
+    stmt_row = db.get(Statement, statement_id)
+    if stmt_row is None or stmt_row.customer_id != customer_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Statement {statement_id} not found for customer {customer_id}.",
+        )
+
+    deleted_month = stmt_row.statement_month
+    db.delete(stmt_row)
+    db.flush()
+
+    _recompute_pay_statuses(db, customer_id, from_month=deleted_month)
+    note = _refresh_flags_and_assessment(db, customer)
+    db.commit()
+
+    remaining = db.scalars(
+        select(Statement).where(Statement.customer_id == customer_id)
+    ).all()
+    return {
+        "deleted": True,
+        "remaining_statements": len(remaining),
+        "message": note or "Statement deleted and assessment updated.",
+    }
 
 
 @router.post("/{customer_id}/assess", response_model=AssessOut)

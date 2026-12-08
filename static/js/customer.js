@@ -3,7 +3,7 @@
  */
 
 import { apiFetch } from "./api.js";
-import { formatInr, inrToBase } from "./currency.js";
+import { convertToInr, formatInr, inrToBase } from "./currency.js";
 import {
   createAvatarSvg,
   el,
@@ -12,10 +12,12 @@ import {
   renderErrorBanner,
   renderRiskGauge,
   renderRiskLineChart,
+  showToast,
 } from "./components.js";
 import { getReviewerName, initNav } from "./nav.js";
 
 const root = document.getElementById("customer-root");
+const SEED_MAX_ID = 1060;
 let brandInfo = { bank_name: "Kestrel Trust Bank" };
 
 const SEX_MAP = { 1: "Male", 2: "Female" };
@@ -133,6 +135,41 @@ function renderPage(profile, assessments) {
   const latestBill = profile.statements.length ? profile.statements[0].bill_amount : 0;
   const usagePct = profile.credit_limit > 0 ? ((latestBill / profile.credit_limit) * 100).toFixed(1) : "0.0";
 
+  const isEditable = Number(profile.id) > SEED_MAX_ID;
+  const editProfileWrap = el("div", { style: "margin-top:14px; display:none;" });
+
+  const actionButtons = [
+    el("a", { href: "/index.html", className: "btn btn-secondary btn-sm" }, "← Back to workbench"),
+    el("a", { href: `/journey.html?id=${profile.id}`, className: "btn btn-primary btn-sm" }, "Preview as customer"),
+  ];
+  if (isEditable) {
+    const editBtn = el("button", { type: "button", className: "btn btn-secondary btn-sm" }, "Edit customer");
+    editBtn.addEventListener("click", () => {
+      const hidden = editProfileWrap.style.display === "none";
+      editProfileWrap.style.display = hidden ? "block" : "none";
+      if (hidden) {
+        profileSec.open = true;
+        profileSec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
+    const deleteBtn = el("button", { type: "button", className: "btn btn-danger btn-sm" }, "Delete customer");
+    deleteBtn.addEventListener("click", async () => {
+      if (!window.confirm("Are you sure? This deletes the customer and all their statements, flags, and assessments.")) {
+        return;
+      }
+      deleteBtn.disabled = true;
+      try {
+        await apiFetch(`/api/customers/${profile.id}`, { method: "DELETE" });
+        showToast(`Customer #${profile.id} deleted.`, "success");
+        window.location.href = "/index.html";
+      } catch (err) {
+        showToast(err.message || "Failed to delete customer.", "error");
+        deleteBtn.disabled = false;
+      }
+    });
+    actionButtons.push(editBtn, deleteBtn);
+  }
+
   // Header
   const header = el("section", {
     className: "card reveal",
@@ -146,10 +183,7 @@ function renderPage(profile, assessments) {
           el("span", { className: `badge ${profile.status === "active" ? "badge-LOW" : "badge-HIGH"}` }, profile.status.toUpperCase()),
         ]),
         el("div", { className: "muted mono", style: "font-size:0.875rem; margin-top:4px;" }, `Customer ID #${profile.id}`),
-        el("div", { style: "display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;" }, [
-          el("a", { href: "/index.html", className: "btn btn-secondary btn-sm" }, "← Back to workbench"),
-          el("a", { href: `/journey.html?id=${profile.id}`, className: "btn btn-primary btn-sm" }, "Preview as customer"),
-        ]),
+        el("div", { style: "display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;" }, actionButtons),
       ]),
     ]),
     (() => {
@@ -181,8 +215,69 @@ function renderPage(profile, assessments) {
     ["Education (Profile)", EDU_MAP[profile.education] || String(profile.education)],
     ["Marital Status (Profile)", MAR_MAP[profile.marriage] || String(profile.marriage)],
   ];
+  if (isEditable) {
+    const fnIn = el("input", { className: "input", type: "text", required: "true", value: profile.full_name || "" });
+    const emIn = el("input", { className: "input", type: "email", value: profile.email || "" });
+    const phIn = el("input", { className: "input", type: "text", value: profile.phone || "" });
+    const ctIn = el("input", { className: "input", type: "text", value: profile.city || "" });
+    const ageIn = el("input", { className: "input", type: "number", min: "18", max: "100", required: "true", value: String(profile.age) });
+    const limIn = el("input", { className: "input", type: "number", step: "0.01", min: "1", required: "true", value: String(convertToInr(profile.credit_limit)) });
+    const sexSel = el("select", { className: "select" }, Object.entries(SEX_MAP).map(([k, v]) => el("option", { value: k }, v)));
+    sexSel.value = String(profile.sex);
+    const eduSel = el("select", { className: "select" }, Object.entries(EDU_MAP).map(([k, v]) => el("option", { value: k }, v)));
+    eduSel.value = String(profile.education);
+    const marSel = el("select", { className: "select" }, Object.entries(MAR_MAP).map(([k, v]) => el("option", { value: k }, v)));
+    marSel.value = String(profile.marriage);
+    const saveProfileBtn = el("button", { type: "submit", className: "btn btn-primary btn-sm" }, "Save changes");
+    const cancelProfileBtn = el("button", { type: "button", className: "btn btn-secondary btn-sm" }, "Cancel");
+    cancelProfileBtn.addEventListener("click", () => { editProfileWrap.style.display = "none"; });
+
+    const editForm = el("form", { className: "metric-box", style: "display:flex; flex-direction:column; gap:12px;" }, [
+      el("h4", { style: "margin:0;" }, "Edit Customer Details"),
+      el("div", { className: "kv-grid" }, [
+        el("div", {}, [el("label", { className: "kpi-label" }, "Full Name"), fnIn]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "Email"), emIn]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "Phone"), phIn]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "City"), ctIn]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "Age"), ageIn]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "Credit Limit (INR)"), limIn]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "Sex"), sexSel]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "Education"), eduSel]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "Marital Status"), marSel]),
+      ]),
+      el("div", { style: "display:flex; gap:8px;" }, [saveProfileBtn, cancelProfileBtn]),
+    ]);
+    editForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      saveProfileBtn.disabled = true;
+      try {
+        await apiFetch(`/api/customers/${profile.id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            full_name: fnIn.value.trim(),
+            email: emIn.value.trim() || null,
+            phone: phIn.value.trim() || null,
+            city: ctIn.value.trim() || null,
+            age: Number(ageIn.value),
+            credit_limit: inrToBase(Number(limIn.value)),
+            sex: Number(sexSel.value),
+            education: Number(eduSel.value),
+            marriage: Number(marSel.value),
+          }),
+        });
+        showToast("Customer profile updated.", "success");
+        await loadCustomer();
+      } catch (err) {
+        showToast(err.message || "Failed to update customer.", "error");
+        saveProfileBtn.disabled = false;
+      }
+    });
+    editProfileWrap.appendChild(editForm);
+  }
+
   const profileSec = el("details", { id: "sec-profile", className: "card reveal", open: "", style: "margin-bottom:16px;" }, [
     el("summary", {}, "Customer Profile"),
+    editProfileWrap,
     el("div", { className: "kv-grid", style: "margin-top:14px;" },
       profileFields.map(([k, v]) =>
         el("div", { className: "metric-box" }, [
@@ -239,19 +334,87 @@ function renderPage(profile, assessments) {
     )
   );
 
+  const editStmtWrap = el("div", { style: "margin-top:14px; display:none;" });
+  const openStatementEditor = (stmt) => {
+    editStmtWrap.textContent = "";
+    editStmtWrap.style.display = "block";
+    const monthIn = el("input", { className: "input", type: "month", required: "true", value: String(stmt.statement_month).slice(0, 7) });
+    const billIn = el("input", { className: "input", type: "number", step: "0.01", required: "true", value: String(convertToInr(stmt.bill_amount)) });
+    const paidIn = el("input", { className: "input", type: "number", step: "0.01", min: "0", required: "true", value: String(convertToInr(stmt.amount_paid)) });
+    const saveStmtBtn = el("button", { type: "submit", className: "btn btn-primary btn-sm" }, "Save statement");
+    const cancelStmtBtn = el("button", { type: "button", className: "btn btn-secondary btn-sm" }, "Cancel");
+    cancelStmtBtn.addEventListener("click", () => { editStmtWrap.style.display = "none"; });
+
+    const stmtForm = el("form", { className: "metric-box", style: "display:flex; flex-direction:column; gap:12px;" }, [
+      el("h4", { style: "margin:0;" }, `Edit Statement (${String(stmt.statement_month).slice(0, 7)})`),
+      el("div", { className: "kv-grid" }, [
+        el("div", {}, [el("label", { className: "kpi-label" }, "Month"), monthIn]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "Bill Amount (INR)"), billIn]),
+        el("div", {}, [el("label", { className: "kpi-label" }, "Amount Paid (INR)"), paidIn]),
+      ]),
+      el("div", { style: "display:flex; gap:8px;" }, [saveStmtBtn, cancelStmtBtn]),
+    ]);
+    stmtForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      saveStmtBtn.disabled = true;
+      try {
+        await apiFetch(`/api/customers/${profile.id}/statements/${stmt.id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            statement_month: `${monthIn.value}-01`,
+            bill_amount: inrToBase(Number(billIn.value)),
+            amount_paid: inrToBase(Number(paidIn.value)),
+          }),
+        });
+        showToast("Statement updated and risk refreshed.", "success");
+        await loadCustomer();
+      } catch (err) {
+        showToast(err.message || "Failed to update statement.", "error");
+        saveStmtBtn.disabled = false;
+      }
+    });
+    editStmtWrap.appendChild(stmtForm);
+    editStmtWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  const stmtHeaders = isEditable
+    ? ["Month", "Bill", "Paid", "Outstanding", "Status", "Actions"]
+    : ["Month", "Bill", "Paid", "Outstanding", "Status"];
+
   const stmtTable = el("div", { className: "table-wrap", style: "margin-top:14px;" }, [
     el("table", { className: "data-table" }, [
-      el("thead", {}, el("tr", {}, ["Month", "Bill", "Paid", "Outstanding", "Status"].map((h) => el("th", {}, h)))),
+      el("thead", {}, el("tr", {}, stmtHeaders.map((h) => el("th", {}, h)))),
       el("tbody", {},
         profile.statements.map((s) => {
           const outstanding = Math.max(0, Number(s.bill_amount) - Number(s.amount_paid));
-          return el("tr", {}, [
+          const cells = [
             el("td", { className: "mono" }, String(s.statement_month).slice(0, 7)),
             el("td", { className: "mono" }, formatInr(s.bill_amount)),
             el("td", { className: "mono" }, formatInr(s.amount_paid)),
             el("td", { className: "mono" }, formatInr(outstanding)),
             el("td", {}, s.pay_status_label || formatPayStatus(s.pay_status)),
-          ]);
+          ];
+          if (isEditable) {
+            const editRowBtn = el("button", { type: "button", className: "btn btn-secondary btn-sm", title: "Edit statement" }, "✎ Edit");
+            editRowBtn.addEventListener("click", () => openStatementEditor(s));
+            const delRowBtn = el("button", { type: "button", className: "btn btn-danger btn-sm", title: "Delete statement" }, "🗑 Delete");
+            delRowBtn.addEventListener("click", async () => {
+              if (!window.confirm(`Delete statement for ${String(s.statement_month).slice(0, 7)}?`)) {
+                return;
+              }
+              delRowBtn.disabled = true;
+              try {
+                const res = await apiFetch(`/api/customers/${profile.id}/statements/${s.id}`, { method: "DELETE" });
+                showToast(res.message || "Statement deleted.", "success");
+                await loadCustomer();
+              } catch (err) {
+                showToast(err.message || "Failed to delete statement.", "error");
+                delRowBtn.disabled = false;
+              }
+            });
+            cells.push(el("td", { style: "display:flex; gap:6px; white-space:nowrap;" }, [editRowBtn, delRowBtn]));
+          }
+          return el("tr", {}, cells);
         })
       ),
     ]),
@@ -260,6 +423,7 @@ function renderPage(profile, assessments) {
   const stmtSec = el("details", { id: "sec-statements", className: "card reveal", open: "", style: "margin-bottom:16px;" }, [
     el("summary", {}, "Statements & Payment Timeline"),
     duesRow,
+    editStmtWrap,
     stmtTable,
     chartWrap,
     el("h4", { style: "margin:12px 0 4px;" }, "Payment-Status Timeline"),

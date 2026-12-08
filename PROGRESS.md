@@ -20,11 +20,10 @@
 - **Phase 16 (Viva & Presentation Docs):** Created `docs/ARCHITECTURE.md`, `docs/FILE_WALKTHROUGH.md`, `docs/DEMO_SCRIPT.md`, `docs/VIVA_QA.md`, and `docs/LIMITATIONS.md`.
 - **Phase 17 (CRD Rename, Statement Validation, Test Isolation & Chart Legend):** Set `project_name` to `CRD`, added `/statements` validation, isolated tests in `credit_tracker_test`, simplified chart legend.
 - **Phase 18 (USD/Base to INR Currency Conversion):** Centralized `1 USD = ₹93.13 INR` in `config/currency.json`, `app/services/currency.py`, and `static/js/currency.js` (`Intl.NumberFormat('en-IN')`); converted all monetary displays across backend text & all frontend pages while preserving layouts, non-currency metrics, and the production database (**36 passed** in `tools/verify_isolation.py`).
+- **Phase 19 (Consecutive IDs & Edit/Delete for New Customers):** Enforced transactional `MAX(id)+1` ID allocation in `app/routers/customers.py` and `db/seed.py`; added `PUT`/`DELETE` endpoints for customers (`id > SEED_MAX_ID = 1060`, returning `403` for seeded `1001–1060`) and statements with `pay_status` recomputation and `< 6` statement handling; updated `static/js/customer.js` with conditional edit/delete controls and `tests/test_edit_delete.py`.
 
 ## Files Created / Changed (Latest)
-- `config/currency.json`, `app/services/currency.py`, `static/js/currency.js`, `tests/test_currency.py`
-- `app/services/advisor.py`, `app/services/flags.py`, `app/routers/customers.py`
-- `static/js/nav.js`, `static/js/components.js`, `static/js/workbench.js`, `static/js/customer.js`, `static/js/settings.js`, `static/settings.html`, `static/styleguide.html`, `PROGRESS.md`
+- `app/schemas.py`, `app/routers/customers.py`, `db/seed.py`, `static/js/customer.js`, `tests/test_edit_delete.py`, `README.md`, `PROGRESS.md`
 
 ## How to Run (PowerShell)
 ```powershell

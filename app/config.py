@@ -27,6 +27,8 @@ class Settings:
         self.db_user: str = os.getenv("DB_USER", "root")
         self.db_password: str = os.getenv("DB_PASSWORD", "")
         self.db_name: str = os.getenv("DB_NAME", "credit_tracker")
+        self.db_ssl: bool = os.getenv("DB_SSL", "").strip().lower() in {"1", "true", "yes", "require"}
+        self._database_url_override: str = os.getenv("DATABASE_URL", "").strip()
 
         # Model artifact paths at the workspace root (read-only)
         self.model_path: Path = BASE_DIR / "credit_default_model.joblib"
@@ -36,6 +38,8 @@ class Settings:
     @property
     def database_url(self) -> str:
         """Build a SQLAlchemy MySQL+PyMySQL URL with URL-encoded credentials."""
+        if self._database_url_override:
+            return self._database_url_override
         user = quote_plus(self.db_user)
         password = quote_plus(self.db_password)
         return (

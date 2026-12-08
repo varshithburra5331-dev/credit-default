@@ -10,8 +10,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import settings
 
 # Create the SQLAlchemy engine; pool_pre_ping avoids stale MySQL connections
+_connect_args = {"ssl": {}} if settings.db_ssl else {}
 engine = create_engine(
     settings.database_url,
+    connect_args=_connect_args,
     pool_pre_ping=True,
     future=True,
 )

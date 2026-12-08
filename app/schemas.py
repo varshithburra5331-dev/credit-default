@@ -34,6 +34,20 @@ class CustomerCreate(BaseModel):
         return value
 
 
+class CustomerUpdate(BaseModel):
+    """Input payload for updating a newly added customer (id > SEED_MAX_ID)."""
+
+    full_name: str = Field(..., min_length=2, max_length=100)
+    email: Optional[str] = Field(default=None, max_length=150)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    city: Optional[str] = Field(default=None, max_length=80)
+    sex: int = Field(..., ge=1, le=2)
+    education: int = Field(..., ge=1, le=4)
+    marriage: int = Field(..., ge=1, le=3)
+    age: int = Field(..., ge=18, le=100)
+    credit_limit: float = Field(..., gt=0, le=10_000_000)
+
+
 class CustomerSummary(BaseModel):
     """Compact customer representation for search results."""
 

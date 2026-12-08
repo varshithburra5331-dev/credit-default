@@ -187,8 +187,13 @@ def seed_database() -> None:
         latest_month = date.today().replace(day=1)
 
         for idx, row in picked.iterrows():
+            max_id = db.execute(
+                text("SELECT COALESCE(MAX(id), 1000) FROM customers FOR UPDATE")
+            ).scalar_one()
+            next_id = max(1001, int(max_id) + 1)
+
             sex_val = int(row["SEX"])
-            full_name, email = build_fictional_identity(sex_val, idx, 1001 + idx)
+            full_name, email = build_fictional_identity(sex_val, idx, next_id)
             phone = f"+91-98{(10000000 + idx * 13791) % 90000000:08d}"
             city = CITIES[idx % len(CITIES)]
             card_last4 = f"{(4021 + idx * 17) % 10000:04d}"
@@ -196,6 +201,7 @@ def seed_database() -> None:
             opened_on = subtract_months(latest_month, 12 + (idx % 36))
 
             customer = Customer(
+                id=next_id,
                 full_name=full_name,
                 email=email,
                 phone=phone,
